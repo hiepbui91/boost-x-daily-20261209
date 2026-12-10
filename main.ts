@@ -34,12 +34,31 @@ try {
   }
   // Every entry must be a real X status address, not a placeholder:
   // the house reads each post from X, so a malformed address scores 0.
-  const statusAddress = /^https:\/\/x\.com\/[A-Za-z0-9_]+\/status\/\d+$/;
+  const statusAddress = /^https:\/\/x\.com\/([A-Za-z0-9_]+)\/status\/(\d+)$/;
+  const handles = new Set<string>();
+  const statusIds = new Set<string>();
   for (const post of listed.posts) {
-    if (typeof post !== "string" || !statusAddress.test(post)) {
+    const match = typeof post === "string" ? statusAddress.exec(post) : null;
+    if (!match) {
       console.error(`POSTS.json entry is not an X status address: ${String(post)}`);
       process.exit(1);
     }
+    handles.add(match[1].toLowerCase());
+    statusIds.add(match[2]);
+  }
+  // The bounty counts posts from one public account, each answering a
+  // different pool post, and at most four of them.
+  if (handles.size !== 1) {
+    console.error(`POSTS.json mixes ${handles.size} X accounts; one entry, one account.`);
+    process.exit(1);
+  }
+  if (statusIds.size !== listed.posts.length) {
+    console.error("POSTS.json repeats a status id; each post must be distinct.");
+    process.exit(1);
+  }
+  if (listed.posts.length > 4) {
+    console.error(`POSTS.json lists ${listed.posts.length} posts; the cap is 4.`);
+    process.exit(1);
   }
 } catch (error) {
   if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
