@@ -32,6 +32,15 @@ try {
     console.error("POSTS.json lists no posts: refusing to submit an empty entry.");
     process.exit(1);
   }
+  // Every entry must be a real X status address, not a placeholder:
+  // the house reads each post from X, so a malformed address scores 0.
+  const statusAddress = /^https:\/\/x\.com\/[A-Za-z0-9_]+\/status\/\d+$/;
+  for (const post of listed.posts) {
+    if (typeof post !== "string" || !statusAddress.test(post)) {
+      console.error(`POSTS.json entry is not an X status address: ${String(post)}`);
+      process.exit(1);
+    }
+  }
 } catch (error) {
   if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
     console.error(`POSTS.json could not be read from ${source}: ${(error as Error).message}`);
